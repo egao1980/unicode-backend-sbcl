@@ -1,7 +1,7 @@
 (defsystem "unicode-backend-sbcl"
   :version "0.1.0"
   :description "unicode-protocol backend over SBCL sb-unicode (no IDNA/breaks/uset)"
-  :author "egao1980"
+  :author "Nikolai Matiushev"
   :license "MIT"
   :depends-on ("unicode-protocol")
 
