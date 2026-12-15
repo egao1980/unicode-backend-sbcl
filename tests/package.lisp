@@ -58,6 +58,37 @@
   (ok (string= (upcase "AbC") "ABC"))
   (ok (string= (titlecase "hello world") "Hello World")))
 
+(deftest titlecase-word-starts
+  (ok (string= (titlecase "1st place") "1st Place"))
+  (ok (string= (titlecase "123abc def") "123abc Def"))
+  (ok (string= (titlecase "21st-century") "21st-Century"))
+  (ok (string= (titlecase (%s #x663 #x61 #x62 #x63)) (%s #x663 #x61 #x62 #x63)))
+  (ok (string= (titlecase "'quoted' words") "'Quoted' Words")))
+
+(deftest titlecase-final-sigma
+  (ok (string= (titlecase "ΟΔΟΣ ΑΣ") "Οδος Ας"))
+  (ok (string= (titlecase "ΆΣ ΣΑ") "Άς Σα"))
+  (ok (string= (titlecase "Σ") "Σ")))
+
+;;; tests/fixtures/titlecase-icu.sexp and its generator are copied from
+;;; egao1980/unicode-backend-cl-unicode 0.1.3 (commit 4d428da), ICU4C 79.
+(defun %titlecase-fixture ()
+  (with-open-file (in (asdf:system-relative-pathname
+                       "unicode-backend-sbcl" "tests/fixtures/titlecase-icu.sexp")
+                      :external-format :utf-8)
+    (with-standard-io-syntax (read in))))
+
+(deftest titlecase-icu-parity
+  (let* ((rows (%titlecase-fixture))
+         (misses (remove-if (lambda (row) (string= (titlecase (first row)) (second row)))
+                            rows)))
+    (ok (= (length rows) 74))
+    (ok (null misses)
+        (format nil "~d of ~d agree with ICU; misses: ~s"
+                (- (length rows) (length misses)) (length rows)
+                (mapcar (lambda (row) (list (first row) (titlecase (first row)) (second row)))
+                        misses)))))
+
 (deftest mirror-and-age
   (ok (= (mirror-char #\() (char-code #\))))
   (ok (equal (age #\A) '(1 1))))
