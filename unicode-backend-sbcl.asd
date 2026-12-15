@@ -1,5 +1,5 @@
 (defsystem "unicode-backend-sbcl"
-  :version "0.1.0"
+  :version "0.1.1"
   :description "unicode-protocol backend over SBCL sb-unicode (no IDNA/breaks/uset)"
   :author "Nikolai Matiushev"
   :license "MIT"
