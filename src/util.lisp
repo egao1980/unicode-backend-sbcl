@@ -18,11 +18,13 @@
     "LATIN CAPITAL LETTER A → LATIN_CAPITAL_LETTER_A"
     (substitute #\_ #\Space (string-upcase (string name)) :test #'char=))
 
-  (defun %simple-from-string-map (mapper code-point)
-    "Apply string mapper to a one-char string; return first code point if length=1 else CODE-POINT."
+  (defun %simple-from-string-map (mapper code-point &optional exceptions)
+    "Simple mapping of CODE-POINT from the full string MAPPER: the one
+character of a one-character result. A longer result has no simple
+mapping unless EXCEPTIONS (alist code point → code point) lists one."
     (let* ((ch (%char code-point))
            (out (funcall mapper (string ch))))
       (if (= (length out) 1)
           (char-code (char out 0))
-          code-point)))
+          (or (cdr (assoc code-point exceptions)) code-point))))
 ) ; progn

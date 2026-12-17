@@ -2,47 +2,48 @@
 
 #+sbcl
 (progn
+  (defparameter *proplist-properties*
+    '(:white-space :bidi-control :join-control :dash :hyphen :quotation-mark
+      :terminal-punctuation :other-math :hex-digit :ascii-hex-digit
+      :other-alphabetic :ideographic :diacritic :extender :other-lowercase
+      :other-uppercase :noncharacter-code-point :other-grapheme-extend
+      :ids-binary-operator :ids-trinary-operator :ids-unary-operator :radical
+      :unified-ideograph :other-default-ignorable-code-point :deprecated
+      :soft-dotted :logical-order-exception :other-id-start :other-id-continue
+      :id-compat-math-continue :id-compat-math-start :sentence-terminal
+      :variation-selector :pattern-white-space :pattern-syntax
+      :prepended-concatenation-mark :regional-indicator :modifier-combining-mark
+      :math :alphabetic :lowercase :uppercase :cased :case-ignorable
+      :changes-when-lowercased :changes-when-uppercased :changes-when-titlecased
+      :changes-when-casefolded :changes-when-casemapped :id-start :id-continue
+      :xid-start :xid-continue :default-ignorable-code-point :grapheme-extend
+      :grapheme-base :grapheme-link :emoji :emoji-presentation :emoji-modifier
+      :emoji-modifier-base :emoji-component :extended-pictographic)
+    "Binary properties sb-unicode:proplist-p answers (PropList.txt,
+DerivedCoreProperties.txt, emoji-data.txt), as protocol keywords.")
   (defun %proplist-key (property)
-    "Map protocol binary property → sb-unicode:proplist-p keyword, or NIL if unsupported."
-    (case property
-      (:white-space :white-space)
-      (:hex-digit :hex-digit)
-      (:ideographic :ideographic)
-      (:emoji :emoji)
-      (:emoji-presentation :emoji-presentation)
-      (:emoji-modifier :emoji-modifier)
-      (:emoji-modifier-base :emoji-modifier-base)
-      (:emoji-component :emoji-component)
-      (:extended-pictographic :extended-pictographic)
-      (:soft-dotted :soft-dotted)
-      (:dash :dash)
-      (:hyphen :hyphen)
-      (:quotation-mark :quotation-mark)
-      (:terminal-punctuation :terminal-punctuation)
-      (:diacritic :diacritic)
-      (:extender :extender)
-      (:deprecated :deprecated)
-      (:variation-selector :variation-selector)
-      (:regional-indicator :regional-indicator)
-      (:sentence-terminal :sentence-terminal)
-      (:pattern-white-space :pattern-white-space)
-      (:pattern-syntax :pattern-syntax)
-      (otherwise nil)))
+    "PROPERTY when sb-unicode:proplist-p answers it, else NIL."
+    (and (member property *proplist-properties* :test #'eq) property))
 
   (defmethod backend-binary-property-p ((backend sbcl-backend) code-point property)
+    "Any binary property of *PROPLIST-PROPERTIES*, :BIDI-MIRRORED and
+:POSIX-BLANK. Any other PROPERTY signals UNICODE-UNSUPPORTED."
     (declare (ignore backend))
     (let ((ch (%char code-point)))
       (case property
-        (:alphabetic (%truth (sb-unicode:alphabetic-p ch)))
-        (:lowercase (%truth (sb-unicode:lowercase-p ch)))
-        (:uppercase (%truth (sb-unicode:uppercase-p ch)))
         (:bidi-mirrored (%truth (sb-unicode:mirrored-p ch)))
         (:posix-blank
          (or (char= ch #\Tab)
              (eq (sb-unicode:general-category ch) :zs)))
         (otherwise
          (let ((key (%proplist-key property)))
-           (and key (%truth (sb-unicode:proplist-p ch key))))))))
+           (unless key
+             (error 'unicode-unsupported
+                    :code-point code-point
+                    :capability :properties
+                    :message (format nil "unicode-backend-sbcl has no binary property ~s"
+                                     property)))
+           (%truth (sb-unicode:proplist-p ch key)))))))
 
   (defmethod backend-int-property ((backend sbcl-backend) code-point property)
     (declare (ignore backend))

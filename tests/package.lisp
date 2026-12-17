@@ -92,3 +92,108 @@
 (deftest mirror-and-age
   (ok (= (mirror-char #\() (char-code #\))))
   (ok (equal (age #\A) '(1 1))))
+
+;;; Binary properties (#8): every property sb-unicode knows; others signal.
+
+(deftest binary-properties-answer
+  (ok (xid-start-p #\a))
+  (ok (xid-part-p #\1))
+  (ok (identifier-start-p #\a))
+  (ok (identifier-part-p #\1))
+  (ok (not (identifier-start-p #\1)))
+  (ok (binary-property-p #xAD :default-ignorable-code-point))
+  (ok (binary-property-p #\A :cased))
+  (ok (binary-property-p #x200D :join-control))
+  (ok (binary-property-p #\Tab :posix-blank))
+  (ok (binary-property-p #\( :bidi-mirrored))
+  (ok (signals (binary-property-p #\A :nosuch) 'unicode-unsupported)))
+
+(defun %fixture (name)
+  (with-open-file (in (asdf:system-relative-pathname
+                       "unicode-backend-sbcl" (format nil "tests/fixtures/~a" name))
+                      :external-format :utf-8)
+    (with-standard-io-syntax
+        (let ((*read-eval* nil))
+          (read in)))))
+
+(defun %scalar-p (cp)
+  (not (<= #xD800 cp #xDFFF)))
+
+;;; tests/fixtures/derived-core-ucd.sexp: DerivedCoreProperties.txt 18.0.0,
+;;; the Unicode version of SBCL 2.6.11 (generator: gen-derived-core.lisp).
+(deftest derived-core-parity
+  (let ((rows (%fixture "derived-core-ucd.sexp")))
+    (ok (= (length rows) 7))
+    (loop for (property . ranges) in rows
+          for expected = (make-array #x110000 :element-type 'bit :initial-element 0)
+          do (loop for (from . to) in ranges
+                   do (fill expected 1 :start from :end (1+ to)))
+             (let ((misses (loop for cp from 0 below #x110000
+                                 when (and (%scalar-p cp)
+                                           (not (eq (binary-property-p cp property)
+                                                    (= 1 (sbit expected cp)))))
+                                   collect cp)))
+               (ok (null misses)
+                   (format nil "~(~a~) vs UCD 18: ~d mismatches, first ~{U+~4,'0X~^ ~}"
+                           property (length misses)
+                           (subseq misses 0 (min 10 (length misses)))))))))
+
+;;; Simple case mappings (#9) and case folding (#10) against UCD 18.0.0
+;;; (tests/fixtures/simple-case-ucd.sexp, generator: gen-simple-case.lisp).
+
+(deftest simple-case-review-rows
+  (ok (= (simple-downcase #x130) #x69))
+  (ok (= (simple-upcase #x1F80) #x1F88))
+  (ok (= (simple-casefold #x1E9E) #xDF))
+  (ok (= (simple-casefold #xDF) #xDF) "only a full fold: simple is itself")
+  (ok (= (simple-casefold #xFB00) #xFB00) "only a full fold: simple is itself"))
+
+(deftest simple-case-ucd-parity
+  (let ((table (make-hash-table)))
+    (dolist (row (%fixture "simple-case-ucd.sexp"))
+      (setf (gethash (first row) table) (rest row)))
+    (loop for (name function index)
+            in (list (list "simple-upcase" #'simple-upcase 0)
+                     (list "simple-downcase" #'simple-downcase 1)
+                     (list "simple-titlecase" #'simple-titlecase 2)
+                     (list "simple-casefold" #'simple-casefold 3))
+          do (let ((misses (loop for cp from 0 below #x110000
+                                 for row = (gethash cp table)
+                                 when (and (%scalar-p cp)
+                                           (/= (funcall function cp)
+                                               (if row (nth index row) cp)))
+                                   collect cp)))
+               (ok (null misses)
+                   (format nil "~a vs UCD 18: ~d mismatches, first ~{U+~4,'0X~^ ~}"
+                           name (length misses)
+                           (subseq misses 0 (min 10 (length misses)))))))))
+
+(deftest casefold-ucd-parity
+  (let ((table (make-hash-table)))
+    (dolist (row (%fixture "simple-case-ucd.sexp"))
+      (setf (gethash (first row) table) (sixth row)))
+    (let ((misses (loop for cp from 0 below #x110000
+                        when (and (%scalar-p cp)
+                                  (string/= (casefold (string (code-char cp)))
+                                            (map 'string #'code-char
+                                                 (or (gethash cp table) (list cp)))))
+                          collect cp)))
+      (ok (null misses)
+          (format nil "casefold vs UCD 18: ~d mismatches, first ~{U+~4,'0X~^ ~}"
+                  (length misses) (subseq misses 0 (min 10 (length misses))))))))
+
+(deftest casefold-cherokee
+  (ok (string= (casefold (%s #x13A0)) (casefold (%s #xAB70))))
+  (ok (string= (casefold (%s #x13A0 #xAB70 #x13F0 #x13F8)) (%s #x13A0 #x13A0 #x13F0 #x13F0)))
+  (ok (string= (casefold "aᎠꭰb") (%s #x61 #x13A0 #x13A0 #x62))))
+
+(deftest casefold-idempotent
+  (let ((misses (loop for cp from 0 below #x110000
+                      for s = (and (%scalar-p cp)
+                                   (not (eq :cn (general-category cp)))
+                                   (casefold (string (code-char cp))))
+                      when (and s (string/= s (casefold s)))
+                        collect cp)))
+    (ok (null misses)
+        (format nil "~d code points fold twice differently, first ~{U+~4,'0X~^ ~}"
+                (length misses) (subseq misses 0 (min 10 (length misses)))))))

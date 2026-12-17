@@ -12,6 +12,25 @@ or [`unicode-backend-icu`](https://github.com/egao1980/unicode-backend-icu) / IC
 (UAX #29), title case on the first letter, number or symbol, Final_Sigma in the
 rest. 74 of 74 agree with the ICU4C 79 fixture in `tests/fixtures/`.
 
+SBCL 2.6.11 carries Unicode 18.0.0; the tests check against the UCD 18.0.0
+files (generators in `tests/fixtures/`):
+
+- `binary-property-p` answers every binary property `sb-unicode:proplist-p`
+  knows (PropList, DerivedCoreProperties, emoji data: `:id-start`,
+  `:xid-continue`, `:cased`, `:join-control`, …) plus `:bidi-mirrored` and
+  `:posix-blank`. Any other property signals `unicode-unsupported`.
+  ID/XID, Default_Ignorable, Cased, Case_Ignorable agree on every scalar value.
+- `simple-upcase` / `-downcase` / `-titlecase` / `-casefold` agree with
+  UnicodeData.txt and CaseFolding.txt (C+S) on every scalar value.
+- `casefold` agrees with CaseFolding.txt (C+F). `sb-unicode:casefold` swaps the
+  Cherokee case pairs; this backend folds U+AB70–ABBF and U+13F8–13FD to the
+  capitals itself.
+
+Differences from `unicode-backend-cl-unicode`: no IDNA, breaks or sets (above);
+`script-extensions` is the Script value only; `char-name :alias` is NIL;
+`binary-property-p` on a name sb-unicode lacks signals, where cl-unicode may
+know it.
+
 SBCL-only. On other implementations this system warns and reports no capabilities.
 
 ```lisp
