@@ -1,5 +1,5 @@
 (defsystem "unicode-backend-sbcl"
-  :version "0.1.1"
+  :version "0.2.0"
   :description "unicode-protocol backend over SBCL sb-unicode (no IDNA/breaks/uset)"
   :author "Nikolai Matiushev"
   :license "MIT"
@@ -20,7 +20,10 @@
   :pathname "tests"
   :serial t
   :components ((:file "package")
-               (:file "backend-test"))
+               (:file "backend-test")
+               (:static-file "fixtures/titlecase-icu.sexp")
+               (:static-file "fixtures/simple-case-ucd.sexp")
+               (:static-file "fixtures/derived-core-ucd.sexp"))
   :perform (test-op (o c)
              (unless (symbol-call :rove :run c)
                (error "tests failed for ~A" (component-name c)))))
