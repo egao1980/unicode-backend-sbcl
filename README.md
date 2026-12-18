@@ -45,6 +45,10 @@ SBCL-only. On other implementations this system warns and reports no capabilitie
 (stack-unicode:casefold "Straße")
 ```
 
+## Choosing a backend (0.3.0)
+
+Loading registers this backend with unicode-protocol 0.2.0: tier `:native` (2nd): the implementation's own tables, chosen when ICU is not loaded; registered on SBCL only. The protocol picks among registered backends by tier, whatever the load order; `(use-sbcl-backend)` sets this one explicitly. Consumers depend on `cl-stack-unicode` rather than on a backend.
+
 ## License
 
 MIT
