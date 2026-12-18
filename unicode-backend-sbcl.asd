@@ -1,9 +1,9 @@
 (defsystem "unicode-backend-sbcl"
-  :version "0.2.0"
+  :version "0.3.0"
   :description "unicode-protocol backend over SBCL sb-unicode (no IDNA/breaks/uset)"
   :author "Nikolai Matiushev"
   :license "MIT"
-  :depends-on ("unicode-protocol")
+  :depends-on ((:version "unicode-protocol" "0.2.0"))
 
   :serial t
   :pathname "src"

@@ -7,13 +7,18 @@
   (map 'string #'code-char cps))
 
 (deftest backend-installed
-  (ok (typep *unicode-backend* 'sbcl-backend))
-  (dolist (cap '(:properties :normalize :casefold :script :char-name))
-    (ok (member cap (backend-capabilities *unicode-backend*))
-        (format nil "capability ~s" cap)))
-  (ok (not (member :idna (backend-capabilities *unicode-backend*))))
-  (ok (not (member :breaks (backend-capabilities *unicode-backend*))))
-  (ok (not (member :uset (backend-capabilities *unicode-backend*)))))
+  ;; 0.3.0: loading registers the backend; the registry picks it when no
+  ;; better tier is loaded (cl-stack#932).
+  (let ((backend (default-unicode-backend)))
+    (ok (typep backend 'sbcl-backend))
+    (ok (eq :native (backend-tier backend)) "tier 2: the implementation's tables")
+    (ok (null *unicode-backend*) "loading does not set *unicode-backend*")
+    (dolist (cap '(:properties :normalize :casefold :script :char-name))
+      (ok (member cap (backend-capabilities backend))
+          (format nil "capability ~s" cap)))
+    (ok (not (member :idna (backend-capabilities backend))))
+    (ok (not (member :breaks (backend-capabilities backend))))
+    (ok (not (member :uset (backend-capabilities backend))))))
 
 (deftest general-category-ascii
   (ok (eq (general-category #\A) :lu))
