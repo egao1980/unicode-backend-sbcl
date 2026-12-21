@@ -101,14 +101,20 @@ identifier out of the class (DerivedCoreProperties.txt, XID_Continue).")
   (defmethod backend-int-property ((backend sbcl-backend) code-point property)
     (declare (ignore backend))
     (let ((ch (%char code-point)))
-      (ecase property
+      (case property
         (:general-category (sb-unicode:general-category ch))
         (:bidi-class (sb-unicode:bidi-class ch))
         (:canonical-combining-class (sb-unicode:combining-class ch))
         (:block (sb-unicode:char-block ch))
         (:script (sb-unicode:script ch))
         (:east-asian-width (sb-unicode:east-asian-width ch))
-        (:word-break (sb-unicode:word-break-class ch)))))
+        (:word-break (sb-unicode:word-break-class ch))
+        (otherwise
+         (error 'unicode-unsupported
+                :code-point code-point
+                :capability :properties
+                :message (format nil "unicode-backend-sbcl has no int property ~s"
+                                 property))))))
 
   (defmethod backend-script-extensions ((backend sbcl-backend) code-point)
     ;; sb-unicode has Script only, not Script_Extensions.

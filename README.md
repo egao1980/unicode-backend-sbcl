@@ -23,7 +23,9 @@ older Unicode, such as the 2.6.7 of CI):
   `:default-ignorable-code-point`, `:id-start`, `:id-continue`, `:xid-start`,
   `:xid-continue` (derived as UAX #31 / DerivedCoreProperties define them),
   `:bidi-mirrored` and `:posix-blank`. Any other property signals
-  `unicode-unsupported`. ID/XID, Default_Ignorable, Cased, Case_Ignorable
+  `unicode-unsupported`. `int-property` on an unknown property signals
+  `unicode-unsupported` with capability `:properties` too. ID/XID,
+  Default_Ignorable, Cased, Case_Ignorable
   agree with UCD 18.0.0 on every scalar value. `sb-unicode:default-ignorable-p`
   is not used: its fixed exception list misses 21 code points (U+0605, U+13430, …).
 - `simple-upcase` / `-downcase` / `-titlecase` / `-casefold` agree with
